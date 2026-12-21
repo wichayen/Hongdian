@@ -1,0 +1,9 @@
+{
+  "id": "hongdian",
+  "name": "Hongdian",
+  "version": "0.1.0",
+  "minAppVersion": "1.4.0",
+  "description": "Number headings and keep the links to them up to date when a heading's text or number changes.",
+  "author": "wichayen",
+  "isDesktopOnly": false
+}
