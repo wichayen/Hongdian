@@ -1,0 +1,41 @@
+/* TinyCalc: results of a tinycalc code block. */
+.tinycalc {
+  display: grid;
+  grid-template-columns: max-content;
+  column-gap: var(--size-4-6);
+  row-gap: var(--size-2-1);
+  padding: var(--size-4-2) var(--size-4-4);
+  font-family: var(--font-monospace);
+  font-size: var(--code-size);
+  background-color: var(--code-background);
+  border-radius: var(--code-radius);
+}
+
+.tinycalc.tinycalc-named {
+  grid-template-columns: max-content max-content;
+}
+
+.tinycalc-name {
+  color: var(--text-muted);
+}
+
+.tinycalc-value {
+  user-select: text;
+}
+
+.tinycalc-num {
+  text-align: right;
+}
+
+.tinycalc-error,
+.tinycalc-empty {
+  grid-column: 1 / -1;
+}
+
+.tinycalc-error {
+  color: var(--text-error);
+}
+
+.tinycalc-empty {
+  color: var(--text-faint);
+}

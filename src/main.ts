@@ -6,6 +6,7 @@ import { renameLinks, safeRenames } from "./links";
 import { numberEdits } from "./numbering";
 import { headingRenameFilter, headingsRenamed } from "./renameFilter";
 import { OtherNoteLinks } from "./otherNotes";
+import { renderBlock } from "./tinycalc/render";
 
 interface Settings {
   /** Links to a heading follow it when its text or number changes. */
@@ -68,6 +69,9 @@ export default class HongdianPlugin extends Plugin {
       if (view) this.number(view.editor, view.file?.path ?? null, false);
       else new Notice("Open a note to number its headings.");
     });
+    // TinyCalc: ```tinycalc blocks show their results, in Reading view and Live Preview.
+    this.registerMarkdownCodeBlockProcessor("tinycalc", (source, el) => renderBlock(source, el));
+
     this.addSettingTab(new HongdianSettingTab(this.app, this));
   }
 

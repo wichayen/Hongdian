@@ -31,9 +31,10 @@ test("scan: CRLF line ends", () => {
   );
 });
 
-test("numbering: the single top heading is the title; levels nest; skipped levels count 0", () => {
+test("numbering: starts at the top heading, even a single one; levels nest; skipped levels count 0", () => {
   const text = "# Note\n## Intro\n### Part\n## Body\n#### Deep\n## End";
-  assert.equal(number(text), "# Note\n## 1 Intro\n### 1.1 Part\n## 2 Body\n#### 2.0.1 Deep\n## 3 End");
+  assert.equal(number(text), "# 1 Note\n## 1.1 Intro\n### 1.1.1 Part\n## 1.2 Body\n#### 1.2.0.1 Deep\n## 1.3 End");
+  assert.equal(number("# A\n## B\n# C\n## D"), "# 1 A\n## 1.1 B\n# 2 C\n## 2.1 D");
 });
 
 test("numbering: renumbers old numbers, removes them", () => {

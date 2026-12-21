@@ -1,6 +1,5 @@
-// Heading numbers: "## 1.2 Title". Numbering starts at the highest heading level in the note;
-// when that level has a single heading (the note's title), it is left out and numbering starts
-// one level below. Numbers already there (from an earlier run, or typed) are replaced, so
+// Heading numbers: "# 1 Title", "## 1.1 Part", "### 1.1.1 Detail". Numbering starts at the
+// highest heading level in the note, including a single top heading. Numbers already there (from an earlier run, or typed) are replaced, so
 // running it again after editing renumbers.
 import type { Heading } from "./headings";
 import type { Edit } from "./links";
@@ -13,8 +12,7 @@ export function numberEdits(headings: Heading[], remove = false): { edits: Edit[
   const edits: Edit[] = [];
   const after: string[] = [];
   if (!headings.length) return { edits, after };
-  let top = Math.min(...headings.map((h) => h.level));
-  if (headings.filter((h) => h.level === top).length === 1 && headings.some((h) => h.level > top)) top++;
+  const top = Math.min(...headings.map((h) => h.level));
   const counters: number[] = [];
   for (const h of headings) {
     const old = NUMBER.exec(h.text)?.[0] ?? "";
