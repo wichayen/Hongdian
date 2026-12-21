@@ -60,8 +60,9 @@ function lex(line: string): Token[] {
       if (!value) throw new CalcError("number", `${word} is not a valid number`);
       out.push({ t: "lit", value });
       i += word.length;
-    } else if (/[A-Za-z_]/.test(c)) {
-      const name = /^[A-Za-z_][A-Za-z0-9_]*/.exec(line.slice(i))![0];
+    } else if (/[\p{L}_]/u.test(c)) {
+      // Names may use any script: 初期値 = RESET().
+      const name = /^[\p{L}_][\p{L}\p{N}_]*/u.exec(line.slice(i))![0];
       out.push({ t: "id", name });
       i += name.length;
     } else if (OPS.includes(c)) {
@@ -173,4 +174,4 @@ export function parseLine(line: string): Statement | null {
 }
 
 /** The variable a line assigns, read without parsing it (so a failed assignment is still known). */
-export const assignedName = (line: string) => /^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=/.exec(line)?.[1];
+export const assignedName = (line: string) => /^\s*([\p{L}_][\p{L}\p{N}_]*)\s*=/u.exec(line)?.[1];

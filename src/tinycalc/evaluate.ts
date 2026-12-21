@@ -1,13 +1,17 @@
-// Walks a TinyCalc expression tree, and runs a whole block line by line.
+// Walks a TinyCalc expression tree.
 
-import { type BinaryOp, type Node, assignedName, parseLine } from "./parse";
+import type { BinaryOp, Node } from "./parse";
+import { resetValue } from "./register";
+import type { Table } from "./table";
 import { CalcError, type Value, format, int, num, numeric, str } from "./values";
 
-/** The variables of one block. */
+/** The variables of one block, and the table that cell references read. */
 export class Scope {
   readonly vars = new Map<string, Value>();
   /** Variables whose last assignment failed: using one names the cause, not "not defined". */
   readonly failed = new Set<string>();
+  /** The nearest table above the line being worked out. */
+  table: Table | null = null;
 }
 
 /** Integer powers larger than this many bits are refused, so a typo cannot hang Obsidian. */
@@ -23,9 +27,10 @@ export function evaluate(node: Node, scope: Scope): Value {
       throw new CalcError("undefined", scope.failed.has(node.name) ? `${node.name} has an error` : `${node.name} is not defined`);
     }
     case "cell":
-      throw new CalcError("reference", `table cells such as ${node.ref} are not supported yet`);
+      if (!scope.table) throw new CalcError("reference", `${node.ref} needs a table above it in the block`);
+      return scope.table.cell(node.ref);
     case "call":
-      throw new CalcError("function", `${node.name}() is not a TinyCalc function`);
+      return call(node.name, node.args, scope);
     case "unary": {
       const v = numeric(evaluate(node.arg, scope));
       if (node.op === "+") return v;
@@ -76,42 +81,12 @@ function arithmetic(op: Exclude<BinaryOp, "&">, left: Value, right: Value): Valu
   return num(r);
 }
 
-export interface Row {
-  /** 1-based line in the block. */
-  line: number;
-  /** The variable assigned on this line. */
-  name?: string;
-  /** The result as shown. */
-  value?: string;
-  /** The result is a number (shown right-aligned). */
-  numeric?: boolean;
-  error?: string;
-}
-
-/** Runs a block: one row per line with an expression, in order. A failing line does not stop the rest. */
-export function runBlock(source: string): Row[] {
-  const scope = new Scope();
-  const rows: Row[] = [];
-  source.split(/\r?\n/).forEach((text, i) => {
-    const name = assignedName(text);
-    try {
-      const st = parseLine(text);
-      if (!st) return;
-      const v = evaluate(st.expr, scope);
-      if (st.name) {
-        scope.vars.set(st.name, v);
-        scope.failed.delete(st.name);
-      }
-      rows.push({ line: i + 1, name: st.name, value: format(v), numeric: v.t !== "str" });
-    } catch (e) {
-      if (name) {
-        scope.vars.delete(name);
-        scope.failed.add(name);
-      }
-      // A formula must never break the note: anything unexpected is shown as an error too.
-      const error = e instanceof CalcError ? e.message : `Internal error: ${e instanceof Error ? e.message : String(e)}`;
-      rows.push({ line: i + 1, name, error });
-    }
-  });
-  return rows;
+function call(name: string, args: Node[], scope: Scope): Value {
+  switch (name) {
+    case "RESET":
+      if (args.length) throw new CalcError("function", "RESET() takes no arguments");
+      if (!scope.table) throw new CalcError("reference", "RESET() needs a register table above it in the block");
+      return resetValue(scope.table);
+  }
+  throw new CalcError("function", `${name}() is not a TinyCalc function`);
 }

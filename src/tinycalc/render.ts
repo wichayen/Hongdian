@@ -1,18 +1,31 @@
-// Shows a tinycalc block's results in place of its code. The note's text is never changed.
+// Shows a tinycalc block's tables and results in place of its code. The note's text is never
+// changed.
 
-import { runBlock } from "./evaluate";
+import { type App, type Component, MarkdownRenderer } from "obsidian";
+import { type Row, calcBlock } from "./block";
 
-export function renderBlock(source: string, el: HTMLElement) {
-  const rows = runBlock(source);
+export function renderBlock(source: string, el: HTMLElement, app: App, sourcePath: string, component: Component) {
   const box = el.createDiv({ cls: "tinycalc" });
-  if (!rows.length) {
-    box.createDiv({ cls: "tinycalc-empty", text: "Nothing to calculate" });
+  const parts = calcBlock(source);
+  if (!parts.length) {
+    box.createDiv({ cls: "tinycalc-rows tinycalc-empty", text: "Nothing to calculate" });
     return;
   }
-  // A name column only when the block assigns variables; otherwise just the results.
-  const named = rows.some((r) => r.name);
+  for (const part of parts) {
+    if (part.kind === "table") {
+      // Obsidian's own renderer, so the table looks like any other table in the note.
+      void MarkdownRenderer.render(app, part.markdown, box.createDiv({ cls: "tinycalc-table" }), sourcePath, component);
+    } else {
+      rows(part.rows, box.createDiv({ cls: "tinycalc-rows" }));
+    }
+  }
+}
+
+function rows(list: Row[], box: HTMLElement) {
+  // A name column only when these lines assign variables; otherwise just the results.
+  const named = list.some((r) => r.name);
   box.toggleClass("tinycalc-named", named);
-  for (const r of rows) {
+  for (const r of list) {
     if (r.error !== undefined) {
       box.createDiv({ cls: "tinycalc-error", text: `Line ${r.line}: ${r.error}` });
       continue;

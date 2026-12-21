@@ -1,4 +1,4 @@
-import { type App, type Editor, MarkdownView, Notice, Plugin, PluginSettingTab, Setting, TFile, editorInfoField } from "obsidian";
+import { type App, type Editor, MarkdownRenderChild, MarkdownView, Notice, Plugin, PluginSettingTab, Setting, TFile, editorInfoField } from "obsidian";
 import { EditorView } from "@codemirror/view";
 import type { EditorState } from "@codemirror/state";
 import { scan } from "./headings";
@@ -70,7 +70,11 @@ export default class HongdianPlugin extends Plugin {
       else new Notice("Open a note to number its headings.");
     });
     // TinyCalc: ```tinycalc blocks show their results, in Reading view and Live Preview.
-    this.registerMarkdownCodeBlockProcessor("tinycalc", (source, el) => renderBlock(source, el));
+    this.registerMarkdownCodeBlockProcessor("tinycalc", (source, el, ctx) => {
+      const child = new MarkdownRenderChild(el);
+      ctx.addChild(child);
+      renderBlock(source, el, this.app, ctx.sourcePath, child);
+    });
 
     this.addSettingTab(new HongdianSettingTab(this.app, this));
   }

@@ -79,8 +79,42 @@ BASE + 0x04               BASE   0x40000000
 - Text is written in double quotes (`\"` for a quote). Text that reads as a number can be
   used as one (`"10" + 5` gives `15`).
 - A line with an error shows the error; the other lines still run.
-- `A1`, `B2`, `AA10` (one or two capital letters and a row) are table cell references, so
-  they cannot be variable names. Cells, functions and register reset values are coming next.
+- Variable names may be in any script (`初期値 = RESET()`).
+
+#### Tables
+
+A block can hold Markdown tables. They are shown as tables, and:
+
+- A cell that starts with `=` is a formula, shown as its result: `| CTRL | =BASE + 0x04 |`.
+  It sees the variables set above the table and the table's own cells. Write `\|` for a pipe.
+- `A1`, `B2`, `AA10` read a cell of the nearest table above: the column's letter, then the row,
+  counted from 1 after the header and separator. `**bold**` and `` `code` `` marks are dropped
+  from the text. These names cannot be variables.
+- A cell with an error shows `#ERROR`; hover it for the message.
+
+#### Register reset value
+
+`RESET()` reads the register table above it. A row whose first cell is `bit` gives each
+column's bit position; the `RST` row below it gives those bits' reset values (`0`, `1`, `(0)`
+or `(1)`). A register may be split over several bit rows:
+
+````markdown
+```tinycalc
+| **bit** | **31** | **30** | ... | **16** |
+| :-----: | :----: | :----: | :-: | :----: |
+|   RST   |  (0)   |  (0)   | ... |  (0)   |
+| **bit** | **15** | **14** | ... | **0**  |
+|   RST   |  (0)   |  (0)   | ... |   1    |
+
+初期値 = RESET()                                → 初期値  0x0000_0001
+```
+````
+
+(Write every bit: `...` is shown here only to keep the example short.)
+
+The width is the smallest of 8, 16, 32 or 64 bits that holds the highest bit, and the value is
+shown zero-padded in groups of four (`0x00FF`, `0x0000_00FF`). A missing, repeated or invalid
+bit is an error.
 
 ## Install
 
@@ -113,7 +147,10 @@ Source:
 | `src/otherNotes.ts` | updates links in other notes |
 | `src/tinycalc/values.ts` | TinyCalc values, number literals, errors, display |
 | `src/tinycalc/parse.ts` | TinyCalc lexer and parser (no `eval`) |
-| `src/tinycalc/evaluate.ts` | evaluates expressions; runs a block line by line |
+| `src/tinycalc/evaluate.ts` | evaluates expressions and functions |
+| `src/tinycalc/table.ts` | tables in a block: cells, `=` formulas, Markdown output |
+| `src/tinycalc/register.ts` | `RESET()`: register reset value from bit rows |
+| `src/tinycalc/block.ts` | runs a block: tables and formula lines, in order |
 | `src/tinycalc/render.ts` | shows a block's results |
 | `src/main.ts` | the plugin: commands, settings, Obsidian wiring |
 

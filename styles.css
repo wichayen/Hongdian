@@ -1,7 +1,27 @@
-/* TinyCalc: results of a tinycalc code block. */
+/* TinyCalc: the tables and results of a tinycalc code block. */
 .tinycalc {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-4-2);
+}
+
+.tinycalc-table > :first-child {
+  margin-top: 0;
+}
+
+.tinycalc-table > :last-child {
+  margin-bottom: 0;
+}
+
+.tinycalc-cell-error {
+  color: var(--text-error);
+  cursor: help;
+}
+
+.tinycalc-rows {
   display: grid;
   grid-template-columns: max-content;
+  align-self: flex-start;
   column-gap: var(--size-4-6);
   row-gap: var(--size-2-1);
   padding: var(--size-4-2) var(--size-4-4);
@@ -11,7 +31,7 @@
   border-radius: var(--code-radius);
 }
 
-.tinycalc.tinycalc-named {
+.tinycalc-rows.tinycalc-named {
   grid-template-columns: max-content max-content;
 }
 
@@ -27,12 +47,8 @@
   text-align: right;
 }
 
-.tinycalc-error,
-.tinycalc-empty {
-  grid-column: 1 / -1;
-}
-
 .tinycalc-error {
+  grid-column: 1 / -1;
   color: var(--text-error);
 }
 
