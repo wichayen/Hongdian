@@ -325,3 +325,26 @@ test("tinycalc: ranges - row by row, blanks left out, only for list functions", 
   const [cycle] = calcBlock("| x |\n|---|\n| =SUM(A1:A2) |\n| 1 |");
   assert.deepEqual(cycle.kind === "table" && Object.fromEntries(cycle.errors), { A1: "Reference error: circular reference through A1" });
 });
+
+test("tinycalc: a line ending with ; runs but is not shown; its errors still are", () => {
+  assert.deepEqual(
+    under(
+      REGISTER,
+      "temp = CONCAT(B1:Q1, B3:Q3);",
+      'temp = SUBSTITUTE(SUBSTITUTE(temp, "(", ""), ")", "") ;  # strip the brackets',
+      "hex = BIN2HEX(temp, 32);",
+      '初期値 = "0x" & LEFT(hex, 4) & "_" & RIGHT(hex, 4)',
+    ),
+    ["0x0000_00FF"],
+  );
+  const rows = runBlock("A = 1;\nB = A / 0;\nC = B;\n;\nA");
+  assert.deepEqual(
+    rows.map((r) => [r.line, r.error ?? r.value]),
+    [
+      [2, "Arithmetic error: division by zero"],
+      [3, "Undefined variable: B has an error"],
+      [5, "1"],
+    ],
+  );
+  assert.equal(calc("1; 2"), 'Syntax error: unexpected ";"');
+});

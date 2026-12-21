@@ -78,6 +78,8 @@ BASE + 0x04               BASE   0x40000000
 - A result computed from a hex number is shown in hex (`0x1000 + 4` gives `0x1004`).
 - Text is written in double quotes (`\"` for a quote). Text that reads as a number can be
   used as one (`"10" + 5` gives `15`).
+- A line ending with `;` runs but its result is not shown, for working steps
+  (`temp = CONCAT(B1:Q1);`). An error on it is still shown.
 - A line with an error shows the error; the other lines still run.
 - Variable names may be in any script (`初期値 = BIN2HEX(temp, 32)`).
 
@@ -119,10 +121,10 @@ A register's reset value from its bit table:
 | **bit** | **15** | **14** | ... | **0**  |
 |   RST   |  (0)   |  (0)   | ... |   1    |
 
-temp = CONCAT(B1:Q1, B3:Q3)                            # RST rows, bit 31 to 0
-temp = SUBSTITUTE(SUBSTITUTE(temp, "(", ""), ")", "")  # (0) → 0
-hex = BIN2HEX(temp, 32)                                # 000000FF
-初期値 = "0x" & LEFT(hex, 4) & "_" & RIGHT(hex, 4)     # 0x0000_00FF
+temp = CONCAT(B1:Q1, B3:Q3);                            # RST rows, bit 31 to 0
+temp = SUBSTITUTE(SUBSTITUTE(temp, "(", ""), ")", "");  # (0) → 0
+hex = BIN2HEX(temp, 32);                                # 000000FF
+初期値 = "0x" & LEFT(hex, 4) & "_" & RIGHT(hex, 4)      # 0x0000_00FF: the only line shown
 ```
 ````
 

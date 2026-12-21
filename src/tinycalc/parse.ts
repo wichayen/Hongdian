@@ -23,6 +23,8 @@ export type Node =
 export interface Statement {
   /** The variable assigned, for `NAME = expression`. */
   name?: string;
+  /** The line ends with ";": it runs, but its result is not shown. */
+  hidden?: boolean;
   expr: Node;
 }
 
@@ -30,7 +32,7 @@ export interface Statement {
 const CELL = /^[A-Z]{1,2}[1-9][0-9]*$/;
 export const isCellRef = (name: string) => CELL.test(name);
 
-const OPS = "+-*/%^&(),=:";
+const OPS = "+-*/%^&(),=:;";
 
 function lex(line: string): Token[] {
   const out: Token[] = [];
@@ -168,6 +170,9 @@ class Parser {
 /** Parses one line; null for a blank or comment-only line. */
 export function parseLine(line: string): Statement | null {
   const toks = lex(line);
+  const last = toks[toks.length - 1];
+  const hidden = last?.t === "op" && last.op === ";";
+  if (hidden) toks.pop();
   if (!toks.length) return null;
   const [a, b] = toks;
   let name: string | undefined;
@@ -178,7 +183,7 @@ export function parseLine(line: string): Statement | null {
   const p = new Parser(toks, name ? 2 : 0);
   const expr = p.expression();
   if (!p.done()) p.rest();
-  return { name, expr };
+  return { name, expr, hidden };
 }
 
 /** The variable a line assigns, read without parsing it (so a failed assignment is still known). */

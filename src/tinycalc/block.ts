@@ -63,6 +63,8 @@ function runLine(text: string, line: number, scope: Scope): Row | null {
       scope.vars.set(st.name, v);
       scope.failed.delete(st.name);
     }
+    // An error on a hidden line is still shown (below); only a result is hidden.
+    if (st.hidden) return null;
     return { line, name: st.name, value: format(v), numeric: v.t !== "str" };
   } catch (e) {
     if (name) {

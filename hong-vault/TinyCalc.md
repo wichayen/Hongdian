@@ -58,7 +58,8 @@ BASE = 0x4000_0000
 "Last register: " & A3 & " at " & C3
 ```
 
-A register's reset value, Excel style: join the RST cells, then convert:
+A register's reset value, Excel style: join the RST cells, then convert. Lines ending
+with `;` run but are not shown:
 
 ```tinycalc
 | **bit** | **31** | **30** | **29** | **28** | **27** | **26** | **25** | **24** | **23** | **22** | **21** | **20** | **19** | **18** | **17** | **16** |
@@ -67,9 +68,9 @@ A register's reset value, Excel style: join the RST cells, then convert:
 | **bit** | **15** | **14** | **13** | **12** | **11** | **10** | **9** | **8** | **7** | **6** | **5** | **4** | **3** | **2** | **1** | **0** |
 | RST | (0) | (0) | (0) | (0) | (0) | (0) | (0) | (0) | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 |
 
-temp = CONCAT(B1:Q1, B3:Q3)
-temp = SUBSTITUTE(SUBSTITUTE(temp, "(", ""), ")", "")
-hex = BIN2HEX(temp, 32)
+temp = CONCAT(B1:Q1, B3:Q3);
+temp = SUBSTITUTE(SUBSTITUTE(temp, "(", ""), ")", "");
+hex = BIN2HEX(temp, 32);
 初期値 = "0x" & LEFT(hex, 4) & "_" & RIGHT(hex, 4)
 ```
 
