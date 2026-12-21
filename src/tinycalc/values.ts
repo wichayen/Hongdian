@@ -6,12 +6,11 @@
 // computed from them.
 
 export type Value =
-  // width: a register's bit width; the hex is then zero-padded and grouped (0x0000_00FF).
-  | { t: "int"; v: bigint; hex: boolean; width?: number }
+  | { t: "int"; v: bigint; hex: boolean }
   | { t: "num"; v: number }
   | { t: "str"; v: string };
 
-export type Kind = "syntax" | "function" | "undefined" | "number" | "arithmetic" | "reference" | "register";
+export type Kind = "syntax" | "function" | "undefined" | "number" | "arithmetic" | "reference" | "bit";
 
 const LABEL: Record<Kind, string> = {
   syntax: "Syntax error",
@@ -20,7 +19,7 @@ const LABEL: Record<Kind, string> = {
   number: "Conversion error",
   arithmetic: "Arithmetic error",
   reference: "Reference error",
-  register: "Register error",
+  bit: "Bit range error",
 };
 
 /** An error in a user's formula: shown on its line, never thrown out of the block. */
@@ -75,16 +74,8 @@ export function format(v: Value): string {
   switch (v.t) {
     case "str":
       return v.v;
-    case "int": {
-      if (!v.hex) return v.v.toString();
-      let digits = (v.v < 0n ? -v.v : v.v).toString(16).toUpperCase();
-      if (v.width) {
-        digits = digits.padStart(Math.ceil(v.width / 4), "0");
-        // Groups of 4 from the right, past 4 digits: 0x00FF, 0x0000_00FF.
-        if (digits.length > 4) digits = digits.replace(/\B(?=(?:[0-9A-F]{4})+$)/g, "_");
-      }
-      return `${v.v < 0n ? "-" : ""}0x${digits}`;
-    }
+    case "int":
+      return v.hex ? `${v.v < 0n ? "-" : ""}0x${(v.v < 0n ? -v.v : v.v).toString(16).toUpperCase()}` : v.v.toString();
     case "num":
       // 15 significant digits hide binary rounding noise: 0.1 + 0.2 shows 0.3.
       return String(Number(v.v.toPrecision(15)));

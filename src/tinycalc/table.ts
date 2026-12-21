@@ -54,8 +54,8 @@ export class Table {
     return Math.max(this.header.length, ...this.rows.map((r) => r.length));
   }
 
-  /** The value of a cell, by reference: its text, or a formula's result. */
-  cell(ref: string): Value {
+  /** A cell's row and column (0-based), checked against the table. */
+  private locate(ref: string): [number, number] {
     const m = /^([A-Z]{1,2})([1-9][0-9]*)$/.exec(ref);
     if (!m) throw new CalcError("reference", `${ref} is not a cell`);
     const c = [...m[1]].reduce((n, ch) => n * 26 + ch.charCodeAt(0) - 64, 0) - 1;
@@ -63,6 +63,28 @@ export class Table {
     if (c >= this.columns || r >= this.rows.length) {
       throw new CalcError("reference", `${ref} is outside the table (${this.columns} columns, ${this.rows.length} rows)`);
     }
+    return [r, c];
+  }
+
+  /** The value of a cell, by reference: its text, or a formula's result. */
+  cell(ref: string): Value {
+    const [r, c] = this.locate(ref);
+    return this.at(r, c);
+  }
+
+  /** The values of a range of cells, row by row: B1:Q1, A1:A10, A1:C2. */
+  range(from: string, to: string): Value[] {
+    const [r1, c1] = this.locate(from);
+    const [r2, c2] = this.locate(to);
+    const out: Value[] = [];
+    for (let r = Math.min(r1, r2); r <= Math.max(r1, r2); r++) {
+      for (let c = Math.min(c1, c2); c <= Math.max(c1, c2); c++) out.push(this.at(r, c));
+    }
+    return out;
+  }
+
+  private at(r: number, c: number): Value {
+    const ref = columnName(c) + (r + 1);
     if (this.active.has(ref)) throw new CalcError("reference", `circular reference through ${ref}`);
     const res = this.result(r, c);
     if ("error" in res) throw new CalcError("reference", `${ref} has an error`);

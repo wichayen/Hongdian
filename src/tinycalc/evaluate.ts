@@ -1,7 +1,8 @@
 // Walks a TinyCalc expression tree.
 
-import type { BinaryOp, Node } from "./parse";
-import { resetValue } from "./register";
+import { FUNCTIONS } from "./functions";
+import { arithmetic } from "./ops";
+import type { Node } from "./parse";
 import type { Table } from "./table";
 import { CalcError, type Value, format, int, num, numeric, str } from "./values";
 
@@ -14,8 +15,10 @@ export class Scope {
   table: Table | null = null;
 }
 
-/** Integer powers larger than this many bits are refused, so a typo cannot hang Obsidian. */
-const MAX_POWER_BITS = 4096n;
+function table(scope: Scope, ref: string): Table {
+  if (!scope.table) throw new CalcError("reference", `${ref} needs a table above it in the block`);
+  return scope.table;
+}
 
 export function evaluate(node: Node, scope: Scope): Value {
   switch (node.type) {
@@ -27,8 +30,9 @@ export function evaluate(node: Node, scope: Scope): Value {
       throw new CalcError("undefined", scope.failed.has(node.name) ? `${node.name} has an error` : `${node.name} is not defined`);
     }
     case "cell":
-      if (!scope.table) throw new CalcError("reference", `${node.ref} needs a table above it in the block`);
-      return scope.table.cell(node.ref);
+      return table(scope, node.ref).cell(node.ref);
+    case "range":
+      throw new CalcError("reference", `a range (${node.from}:${node.to}) can only be given to a function such as SUM() or CONCAT()`);
     case "call":
       return call(node.name, node.args, scope);
     case "unary": {
@@ -44,49 +48,29 @@ export function evaluate(node: Node, scope: Scope): Value {
   }
 }
 
-function arithmetic(op: Exclude<BinaryOp, "&">, left: Value, right: Value): Value {
-  const a = numeric(left);
-  const b = numeric(right);
-  if (a.t === "int" && b.t === "int") {
-    const hex = a.hex || b.hex;
-    switch (op) {
-      case "+":
-        return int(a.v + b.v, hex);
-      case "-":
-        return int(a.v - b.v, hex);
-      case "*":
-        return int(a.v * b.v, hex);
-      case "/":
-        if (b.v === 0n) throw new CalcError("arithmetic", "division by zero");
-        return a.v % b.v === 0n ? int(a.v / b.v, hex) : num(Number(a.v) / Number(b.v));
-      case "%":
-        if (b.v === 0n) throw new CalcError("arithmetic", "modulo by zero");
-        return int(a.v % b.v, hex);
-      case "^": {
-        if (b.v < 0n) break; // a fraction: computed as decimals below
-        const base = a.v < 0n ? -a.v : a.v;
-        if (base > 1n && BigInt(base.toString(2).length) * b.v > MAX_POWER_BITS) {
-          throw new CalcError("arithmetic", `the result is larger than ${MAX_POWER_BITS} bits`);
-        }
-        return int(a.v ** b.v, hex);
-      }
+function call(name: string, args: Node[], scope: Scope): Value {
+  const fn = FUNCTIONS[name];
+  if (!fn) throw new CalcError("function", `${name}() is not a TinyCalc function`);
+  const [min, max] = fn.args;
+  const many = (n: number, what: string) => `${n} ${what}${n === 1 ? "" : "s"}`;
+  // A list function counts its values once ranges are read: OR(A1:C1) has 3.
+  if (args.length > max || (!fn.ranges && args.length < min)) {
+    const n = min === max ? many(min, "argument") : max === Infinity ? `at least ${many(min, "argument")}` : `${min} to ${max} arguments`;
+    throw new CalcError("function", `${name}() takes ${n}, not ${args.length}`);
+  }
+  const values: Value[] = [];
+  for (const a of args) {
+    if (a.type !== "range") {
+      values.push(evaluate(a, scope));
+    } else if (fn.ranges) {
+      // A range's empty cells are left out: SUM(A1:A10) over a column with blanks.
+      values.push(...table(scope, a.from).range(a.from, a.to).filter((v) => !(v.t === "str" && v.v === "")));
+    } else {
+      throw new CalcError("function", `${name}() does not take a range`);
     }
   }
-  const x = Number(a.v);
-  const y = Number(b.v);
-  if (y === 0 && (op === "/" || op === "%")) throw new CalcError("arithmetic", op === "/" ? "division by zero" : "modulo by zero");
-  const r = op === "+" ? x + y : op === "-" ? x - y : op === "*" ? x * y : op === "/" ? x / y : op === "%" ? x % y : x ** y;
-  if (Number.isNaN(r)) throw new CalcError("arithmetic", "the result is not a real number");
-  if (!Number.isFinite(r)) throw new CalcError("arithmetic", "the result is too large");
-  return num(r);
-}
-
-function call(name: string, args: Node[], scope: Scope): Value {
-  switch (name) {
-    case "RESET":
-      if (args.length) throw new CalcError("function", "RESET() takes no arguments");
-      if (!scope.table) throw new CalcError("reference", "RESET() needs a register table above it in the block");
-      return resetValue(scope.table);
+  if (values.length < min) {
+    throw new CalcError("function", `${name}() takes at least ${many(min, "value")}, not ${values.length} (empty cells are left out)`);
   }
-  throw new CalcError("function", `${name}() is not a TinyCalc function`);
+  return fn.run(values, name);
 }

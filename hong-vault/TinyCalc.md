@@ -58,7 +58,7 @@ BASE = 0x4000_0000
 "Last register: " & A3 & " at " & C3
 ```
 
-`RESET()` works out a register's reset value from its bit table:
+A register's reset value, Excel style: join the RST cells, then convert:
 
 ```tinycalc
 | **bit** | **31** | **30** | **29** | **28** | **27** | **26** | **25** | **24** | **23** | **22** | **21** | **20** | **19** | **18** | **17** | **16** |
@@ -67,5 +67,19 @@ BASE = 0x4000_0000
 | **bit** | **15** | **14** | **13** | **12** | **11** | **10** | **9** | **8** | **7** | **6** | **5** | **4** | **3** | **2** | **1** | **0** |
 | RST | (0) | (0) | (0) | (0) | (0) | (0) | (0) | (0) | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 |
 
-初期値 = RESET()
+temp = CONCAT(B1:Q1, B3:Q3)
+temp = SUBSTITUTE(SUBSTITUTE(temp, "(", ""), ")", "")
+hex = BIN2HEX(temp, 32)
+初期値 = "0x" & LEFT(hex, 4) & "_" & RIGHT(hex, 4)
+```
+
+Functions:
+
+```tinycalc
+SUM(10, 20, 30)
+DEC2HEX(255, 16)
+MASK(15, 8)
+GETBITS(0xABCD, 7, 4)
+NOT(0x0F, 8)
+PADLEFT("FF", 8, "0")
 ```

@@ -14,6 +14,8 @@ export type Node =
   | { type: "lit"; value: Value }
   | { type: "name"; name: string }
   | { type: "cell"; ref: string }
+  /** A1:Q1: only as a function argument. */
+  | { type: "range"; from: string; to: string }
   | { type: "unary"; op: "+" | "-"; arg: Node }
   | { type: "binary"; op: BinaryOp; left: Node; right: Node }
   | { type: "call"; name: string; args: Node[] };
@@ -28,7 +30,7 @@ export interface Statement {
 const CELL = /^[A-Z]{1,2}[1-9][0-9]*$/;
 export const isCellRef = (name: string) => CELL.test(name);
 
-const OPS = "+-*/%^&(),=";
+const OPS = "+-*/%^&(),=:";
 
 function lex(line: string): Token[] {
   const out: Token[] = [];
@@ -61,7 +63,7 @@ function lex(line: string): Token[] {
       out.push({ t: "lit", value });
       i += word.length;
     } else if (/[\p{L}_]/u.test(c)) {
-      // Names may use any script: 初期値 = RESET().
+      // Names may use any script: 初期値 = BIN2HEX(temp, 32).
       const name = /^[\p{L}_][\p{L}\p{N}_]*/u.exec(line.slice(i))![0];
       out.push({ t: "id", name });
       i += name.length;
@@ -134,7 +136,13 @@ class Parser {
     if (!t) throw new CalcError("syntax", "the expression is incomplete");
     if (t.t === "lit") return { type: "lit", value: t.value };
     if (t.t === "id") {
-      if (!this.next("(")) return isCellRef(t.name) ? { type: "cell", ref: t.name } : { type: "name", name: t.name };
+      if (!this.next("(")) {
+        if (!isCellRef(t.name)) return { type: "name", name: t.name };
+        if (!this.next(":")) return { type: "cell", ref: t.name };
+        const to = this.toks[this.i++];
+        if (to?.t !== "id" || !isCellRef(to.name)) throw new CalcError("syntax", `${t.name}: must be followed by a cell, as in ${t.name}:B10`);
+        return { type: "range", from: t.name, to: to.name };
+      }
       const args: Node[] = [];
       if (!this.next(")")) {
         do args.push(this.expression());

@@ -79,7 +79,7 @@ BASE + 0x04               BASE   0x40000000
 - Text is written in double quotes (`\"` for a quote). Text that reads as a number can be
   used as one (`"10" + 5` gives `15`).
 - A line with an error shows the error; the other lines still run.
-- Variable names may be in any script (`初期値 = RESET()`).
+- Variable names may be in any script (`初期値 = BIN2HEX(temp, 32)`).
 
 #### Tables
 
@@ -92,11 +92,24 @@ A block can hold Markdown tables. They are shown as tables, and:
   from the text. These names cannot be variables.
 - A cell with an error shows `#ERROR`; hover it for the message.
 
-#### Register reset value
+#### Functions
 
-`RESET()` reads the register table above it. A row whose first cell is `bit` gives each
-column's bit position; the `RST` row below it gives those bits' reset values (`0`, `1`, `(0)`
-or `(1)`). A register may be split over several bit rows:
+Names are not case-sensitive (`bin2hex` is `BIN2HEX`). Functions that take a list also take
+cell ranges (`SUM(A1:A10)`, `CONCAT(B1:Q1, B3:Q3)`); a range is read row by row and its empty
+cells are left out.
+
+| Group | Functions |
+|---|---|
+| Math | `SUM` `MIN` `MAX` (lists), `ABS` `ROUND(x, digits)` `CEIL` `FLOOR` `POW` `SQRT` `LOG2` |
+| Conversion | `HEX2DEC` `BIN2DEC` (number out), `DEC2HEX` `DEC2BIN` `HEX2BIN` `BIN2HEX` (text out, optional bit width: `DEC2HEX(255, 16)` is `00FF`) |
+| Bitwise | `AND` `OR` `XOR` (lists), `NOT(x, width)` `LSHIFT` `RSHIFT` |
+| Register bits | `BIT(n)` `MASK(msb, lsb)` `GETBIT(x, n)` `GETBITS(x, msb, lsb)` `SETBIT` `CLEARBIT` |
+| Text | `CONCAT` (list), `LEFT` `RIGHT` `MID` `LEN` `UPPER` `LOWER` `TRIM` `REPLACE` `SUBSTITUTE` `REPEAT` `FIND` `PADLEFT` `PADRIGHT` |
+
+Text positions start at 1, bit positions at 0. Bitwise and bit functions take whole numbers of 0
+or more, at any width, and give hex.
+
+A register's reset value from its bit table:
 
 ````markdown
 ```tinycalc
@@ -106,15 +119,12 @@ or `(1)`). A register may be split over several bit rows:
 | **bit** | **15** | **14** | ... | **0**  |
 |   RST   |  (0)   |  (0)   | ... |   1    |
 
-初期値 = RESET()                                → 初期値  0x0000_0001
+temp = CONCAT(B1:Q1, B3:Q3)                            # RST rows, bit 31 to 0
+temp = SUBSTITUTE(SUBSTITUTE(temp, "(", ""), ")", "")  # (0) → 0
+hex = BIN2HEX(temp, 32)                                # 000000FF
+初期値 = "0x" & LEFT(hex, 4) & "_" & RIGHT(hex, 4)     # 0x0000_00FF
 ```
 ````
-
-(Write every bit: `...` is shown here only to keep the example short.)
-
-The width is the smallest of 8, 16, 32 or 64 bits that holds the highest bit, and the value is
-shown zero-padded in groups of four (`0x00FF`, `0x0000_00FF`). A missing, repeated or invalid
-bit is an error.
 
 ## Install
 
@@ -147,9 +157,10 @@ Source:
 | `src/otherNotes.ts` | updates links in other notes |
 | `src/tinycalc/values.ts` | TinyCalc values, number literals, errors, display |
 | `src/tinycalc/parse.ts` | TinyCalc lexer and parser (no `eval`) |
-| `src/tinycalc/evaluate.ts` | evaluates expressions and functions |
-| `src/tinycalc/table.ts` | tables in a block: cells, `=` formulas, Markdown output |
-| `src/tinycalc/register.ts` | `RESET()`: register reset value from bit rows |
+| `src/tinycalc/evaluate.ts` | evaluates expressions; calls functions |
+| `src/tinycalc/ops.ts` | arithmetic shared by operators and functions |
+| `src/tinycalc/functions.ts` | the function library |
+| `src/tinycalc/table.ts` | tables in a block: cells, ranges, `=` formulas, Markdown output |
 | `src/tinycalc/block.ts` | runs a block: tables and formula lines, in order |
 | `src/tinycalc/render.ts` | shows a block's results |
 | `src/main.ts` | the plugin: commands, settings, Obsidian wiring |
