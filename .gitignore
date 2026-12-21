@@ -1,5 +1,5 @@
 node_modules/
 main.js
 *.log
-demo-vault/.obsidian/*
-!demo-vault/.obsidian/community-plugins.json
+hong-vault/.obsidian/*
+!hong-vault/.obsidian/community-plugins.json

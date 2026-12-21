@@ -67,10 +67,10 @@ plugins.
 npm install
 npm test              # unit tests
 npm run build         # main.js
-npm run install-demo  # build, then install into demo-vault (open it in Obsidian to try)
+npm run install-demo  # build, then install into hong-vault (open it in Obsidian to try)
 ```
 
-`demo-vault` has two notes that link to each other's headings.
+`hong-vault` has two notes that link to each other's headings.
 
 Source:
 
