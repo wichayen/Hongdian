@@ -20,3 +20,7 @@ One note for each feature. Each says what to try.
 - [[TinyCalc tables]]: formulas in table cells
 - [[TinyCalc functions]]: every function, with its result
 - [[TinyCalc register]]: a register's reset value from its bit table
+
+**TinyGantt**
+
+- [[TinyGantt]]: a timeline from rows of task, start, end, group

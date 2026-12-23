@@ -1,7 +1,8 @@
 # Hongdian
 
 An Obsidian plugin that numbers headings, figures and tables and keeps the links to them
-working, centers tables, and calculates in `tinycalc` code blocks.
+working, centers tables, calculates in `tinycalc` code blocks and draws timelines from
+`tinygantt` code blocks.
 
 Obsidian updates links when a **file** is renamed, but not when a **heading** changes: edit a
 heading's text, or renumber it, and every `[[Note#Heading]]` to it breaks. Hongdian rewrites
@@ -177,6 +178,34 @@ hex = BIN2HEX(temp, 32);                                # 000000FF
 初期値 = "0x" & LEFT(hex, 4) & "_" & RIGHT(hex, 4)      # 0x0000_00FF: the only line shown
 ```
 ````
+
+### TinyGantt
+
+A `tinygantt` code block is drawn as a timeline (a Gantt chart). The note's text is never
+changed.
+
+````markdown
+```tinygantt
+title: Project plan
+task,start,end,group
+Survey current boards,2026-12-28,2027-01-22,Check first
+Draft support contract,2027-01-04,2w,In proposal
+Kick-off review,2027-01-25,,Milestones
+```
+````
+
+- Optional lines first: `title:`, `scale:` (`day`, `week` or `month`; otherwise chosen from the
+  span) and `today:` (a date; otherwise the computer's date).
+- Then one CSV row per task: `task,start,end,group`. A first row naming the columns is
+  optional, and may put them in any order. Quote a cell that has a comma in it.
+- Dates are `YYYY-MM-DD`; the end day is included. An end may be a length instead (`10d`, `2w`).
+  A row with no end is a milestone (a diamond).
+- Rows of one group share a colour, named in the legend. A dashed line marks today. Hover a bar
+  for its dates.
+- **Day / Week / Month** above the chart change the scale while Obsidian is open.
+- A line starting with `#` is a comment. A row that cannot be read is named under the chart.
+
+The same block is drawn by SimpleMarkdownEditor (in the HDLDiagram repository).
 
 ## Install
 

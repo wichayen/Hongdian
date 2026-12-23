@@ -9,6 +9,7 @@ import { numberEdits } from "./numbering";
 import { headingRenameFilter, headingsRenamed } from "./renameFilter";
 import { OtherNoteLinks } from "./otherNotes";
 import { renderBlock } from "./tinycalc/render";
+import { renderGantt } from "./tinygantt/render";
 import { CENTER_CLASS, alignLineOf, centerEdit, centerTableWidgets, hideAlignLines, tableAt } from "./tableAlign";
 
 interface Settings {
@@ -151,6 +152,8 @@ export default class HongdianPlugin extends Plugin {
       ctx.addChild(child);
       renderBlock(source, el, this.app, ctx.sourcePath, child);
     });
+    // TinyGantt: ```tinygantt blocks are drawn as timelines.
+    this.registerMarkdownCodeBlockProcessor("tinygantt", (source, el) => renderGantt(source, el));
 
     this.addSettingTab(new HongdianSettingTab(this.app, this));
   }
