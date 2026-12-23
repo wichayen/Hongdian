@@ -252,3 +252,37 @@ test("default labels: Figure, Table, 図 and 表, each counted on its own", () =
   assert.match(newCaptionId("", "表"), /^tab-/);
   assert.match(newCaptionId("", "Listing"), /^cap-/);
 });
+
+// ---- centered tables (<!-- table-align: center -->)
+import { alignLineOf, centerEdit, tableAt } from "../src/tableAlign";
+
+test("tables: align line above widths, above the table, with or without blank lines", () => {
+  const withWidths = ["<!-- table-align: center -->", "<!-- col-widths: 220 980 -->", "", "| a | b |", "|---|---|", "| 1 | 2 |"];
+  assert.equal(alignLineOf(withWidths, 3), 0);
+  const alone = ["Text", "", "<!-- table-align: center -->", "", "| a |", "|---|"];
+  assert.equal(alignLineOf(alone, 4), 2);
+  assert.equal(alignLineOf(["<!-- table-align: center -->", "Text", "| a |", "|---|"], 2), -1); // not this table's
+});
+
+test("tables: the table at a line: in its rows, or on a comment above it", () => {
+  const lines = ["Text", "", "<!-- table-align: center -->", "<!-- col-widths: 1 2 -->", "", "| a | b |", "|:-:|---|", "| 1 | 2 |", "", "| not | a table |"];
+  assert.equal(tableAt(lines, 7), 5);
+  assert.equal(tableAt(lines, 5), 5);
+  assert.equal(tableAt(lines, 2), 5);
+  assert.equal(tableAt(lines, 3), 5);
+  assert.equal(tableAt(lines, 0), -1);
+  assert.equal(tableAt(lines, 9), -1); // no delimiter row
+});
+
+test("tables: center and back, with and without widths, as the editor writes it", () => {
+  const plain = "Text\n\n| a |\n|---|\n| 1 |\n";
+  const centered = applyEdits(plain, [centerEdit(plain, 2, true)!]);
+  assert.equal(centered, "Text\n\n<!-- table-align: center -->\n\n| a |\n|---|\n| 1 |\n");
+  assert.equal(applyEdits(centered, [centerEdit(centered, 4, false)!]), plain);
+  assert.equal(centerEdit(centered, 4, true), null);
+
+  const sized = "<!-- col-widths: 220 980 -->\n\n| a | b |\n|---|---|\n";
+  const c2 = applyEdits(sized, [centerEdit(sized, 2, true)!]);
+  assert.equal(c2, "<!-- table-align: center -->\n<!-- col-widths: 220 980 -->\n\n| a | b |\n|---|---|\n");
+  assert.equal(applyEdits(c2, [centerEdit(c2, 3, false)!]), sized);
+});

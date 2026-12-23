@@ -9,6 +9,7 @@ import { numberEdits } from "./numbering";
 import { headingRenameFilter, headingsRenamed } from "./renameFilter";
 import { OtherNoteLinks } from "./otherNotes";
 import { renderBlock } from "./tinycalc/render";
+import { CENTER_CLASS, alignLineOf, centerEdit, centerTableWidgets, hideAlignLines, tableAt } from "./tableAlign";
 
 interface Settings {
   /** Links to a heading follow it when its text or number changes. */
@@ -57,6 +58,9 @@ export default class HongdianPlugin extends Plugin {
         pointsHere: (state) => this.pointsHere(noteOf(state)),
       }),
       hideCaptionIds((state) => (this.settings.hideIds && state.field(editorLivePreviewField, false) ? this.labels() : [])),
+      // Centered tables (<!-- table-align: center -->): the line hidden, the table centered.
+      hideAlignLines((state) => state.field(editorLivePreviewField, false) ?? false),
+      centerTableWidgets,
       EditorView.updateListener.of((update) => {
         const note = noteOf(update.state);
         if (!note) return;
@@ -76,6 +80,16 @@ export default class HongdianPlugin extends Plugin {
       name: "Remove heading numbers",
       editorCallback: (editor, ctx) => this.number(editor, ctx.file?.path ?? null, true),
     });
+    this.addCommand({
+      id: "align-table-center",
+      name: "Align table center",
+      editorCheckCallback: (checking, editor) => this.alignTable(editor, true, checking),
+    });
+    this.addCommand({
+      id: "align-table-left",
+      name: "Align table left",
+      editorCheckCallback: (checking, editor) => this.alignTable(editor, false, checking),
+    });
     this.addRibbonIcon("list-ordered", "Number headings", () => {
       const view = this.app.workspace.getActiveViewOfType(MarkdownView);
       if (view) this.number(view.editor, view.file?.path ?? null, false);
@@ -84,8 +98,20 @@ export default class HongdianPlugin extends Plugin {
     this.registerEvent(
       this.app.workspace.on("editor-menu", (menu, editor, info) => {
         const labels = this.labels();
-        if (!labels.length) return;
-        const fill = (to: Menu, prefix: string) => this.fillCaptionMenu(to, prefix, editor, info.file?.path ?? null, labels);
+        const table = this.tableAtCursor(editor);
+        if (!labels.length && !table) return;
+        const fill = (to: Menu, prefix: string) => {
+          if (table) {
+            to.addItem((item) =>
+              item
+                .setTitle(`${prefix}${table.centered ? "Align table left" : "Align table center"}`)
+                .setIcon(table.centered ? "align-left" : "align-center")
+                .onClick(() => this.alignTable(editor, !table.centered, false)),
+            );
+            if (labels.length) to.addSeparator();
+          }
+          if (labels.length) this.fillCaptionMenu(to, prefix, editor, info.file?.path ?? null, labels);
+        };
         menu.addItem((item: MenuItem & { setSubmenu?: () => Menu }) => {
           // Submenus work in Obsidian but are not in its documented API: without them, the items
           // go in the menu itself, with the plugin's name.
@@ -98,6 +124,16 @@ export default class HongdianPlugin extends Plugin {
         });
       }),
     );
+    // Reading view: tables with <!-- table-align: center --> above them are centered.
+    this.registerMarkdownPostProcessor((el, ctx) => {
+      const tables = el.querySelectorAll("table");
+      if (!tables.length) return;
+      const info = ctx.getSectionInfo(el);
+      if (!info) return;
+      const lines = info.text.split("\n");
+      // The section starts with the table's header (a table is a section of its own).
+      if (alignLineOf(lines, info.lineStart) >= 0) tables.forEach((t) => t.addClass(CENTER_CLASS));
+    });
     // TinyCalc: ```tinycalc blocks show their results, in Reading view and Live Preview.
     this.registerMarkdownCodeBlockProcessor("tinycalc", (source, el, ctx) => {
       const child = new MarkdownRenderChild(el);
@@ -151,6 +187,25 @@ export default class HongdianPlugin extends Plugin {
       return;
     }
     applyTo(editor, edits);
+  }
+
+  /** The table at the cursor (its rows, or the comments above it): its header line, and whether
+   *  it is centered. */
+  private tableAtCursor(editor: Editor): { header: number; centered: boolean } | null {
+    const lines = editor.getValue().split("\n");
+    const header = tableAt(lines, editor.getCursor().line);
+    return header < 0 ? null : { header, centered: alignLineOf(lines, header) >= 0 };
+  }
+
+  /** Centers the table at the cursor (or, `on` false, not). For a command: false when there is
+   *  no such table. */
+  private alignTable(editor: Editor, on: boolean, checking: boolean): boolean {
+    const table = this.tableAtCursor(editor);
+    if (!table || table.centered === on) return false;
+    if (checking) return true;
+    const edit = centerEdit(editor.getValue(), table.header, on);
+    if (edit) applyTo(editor, [edit]);
+    return true;
   }
 
   /** The words that start a caption; none when captions are turned off. */

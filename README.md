@@ -1,7 +1,7 @@
 # Hongdian
 
 An Obsidian plugin that numbers headings, figures and tables and keeps the links to them
-working, and calculates in `tinycalc` code blocks.
+working, centers tables, and calculates in `tinycalc` code blocks.
 
 Obsidian updates links when a **file** is renamed, but not when a **heading** changes: edit a
 heading's text, or renumber it, and every `[[Note#Heading]]` to it breaks. Hongdian rewrites
@@ -82,6 +82,25 @@ Some links are left alone:
 - links to a heading that is deleted.
 
 Both kinds of update can be turned off in the plugin's settings.
+
+### Centered tables
+
+Put the cursor in a table, right-click, **Hongdian → Align table center** (or run the command
+**Align table center**). A line is written above the table:
+
+```markdown
+<!-- table-align: center -->
+<!-- col-widths: 220 980 -->
+
+| Name | Description |
+|---|---|
+```
+
+Reading view and Live Preview center the table; Live Preview hides the line unless the cursor
+is on it. **Align table left** takes the line away. A table with column widths from the
+[Cult Wide Tables](https://github.com/Saneety/cult-wide-tables) plugin keeps them: the line goes
+above its `col-widths` comment, which takes only numbers. SimpleMarkdownEditor writes and reads
+the same line.
 
 ### TinyCalc
 
@@ -191,6 +210,7 @@ Source:
 | `src/hideIds.ts` | hides captions' block ids in Live Preview |
 | `src/renameFilter.ts` | CodeMirror filter: links follow a heading as you type |
 | `src/otherNotes.ts` | updates links in other notes |
+| `src/tableAlign.ts` | centered tables (`<!-- table-align: center -->`) |
 | `src/tinycalc/values.ts` | TinyCalc values, number literals, errors, display |
 | `src/tinycalc/parse.ts` | TinyCalc lexer and parser (no `eval`) |
 | `src/tinycalc/evaluate.ts` | evaluates expressions; calls functions |
