@@ -196,8 +196,7 @@ npm run build         # main.js
 npm run install-demo  # build, then install into hong-vault (open it in Obsidian to try)
 ```
 
-`hong-vault` has two notes that link to each other's headings, and `TinyCalc` and
-`Captions` notes (`Captions links` links to the captions from another note).
+`hong-vault` has one example note for each feature; start from its `Index` note.
 
 Source:
 

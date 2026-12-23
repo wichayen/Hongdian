@@ -12,6 +12,7 @@
 import { type EditorState, type Range, StateField } from "@codemirror/state";
 import { Decoration, type DecorationSet, EditorView, ViewPlugin, type ViewUpdate } from "@codemirror/view";
 import type { Edit } from "./links";
+import { scanDoc } from "./renameFilter";
 
 export const ALIGN_LINE = "<!-- table-align: center -->";
 const ALIGN = /^\s*<!--\s*table-align:\s*center\s*-->\s*$/i;
@@ -32,6 +33,15 @@ export function alignLineOf(lines: string[], header: number): number {
     if (blank(n)) n--;
   }
   return n >= 0 && ALIGN.test(lines[n]) ? n : -1;
+}
+
+/** The first line (0-based) of the table whose header is line `header`, with the align and widths
+ *  comments above it. */
+export function tableTop(lines: string[], header: number): number {
+  const align = alignLineOf(lines, header);
+  if (align >= 0) return align;
+  const n = header > 0 && lines[header - 1].trim() === "" ? header - 2 : header - 1;
+  return n >= 0 && WIDTHS.test(lines[n]) ? n : header;
 }
 
 /** The header line (0-based) of the table that line `at` is in, or that it is a comment of (the
@@ -87,6 +97,7 @@ export function hideAlignLines(on: (state: EditorState) => boolean) {
       const line = doc.line(n);
       if (!ALIGN.test(line.text)) continue;
       if (state.selection.ranges.some((r) => r.from <= line.to && r.to >= line.from)) continue;
+      if (scanDoc(doc).skip.some(([a, b]) => line.from >= a && line.from < b)) continue; // code
       out.push(Decoration.replace({ block: true }).range(line.from, line.to));
     }
     return Decoration.set(out);

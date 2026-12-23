@@ -192,7 +192,10 @@ export default class HongdianPlugin extends Plugin {
   /** The table at the cursor (its rows, or the comments above it): its header line, and whether
    *  it is centered. */
   private tableAtCursor(editor: Editor): { header: number; centered: boolean } | null {
-    const lines = editor.getValue().split("\n");
+    const text = editor.getValue();
+    const at = editor.posToOffset({ line: editor.getCursor().line, ch: 0 });
+    if (scan(text).skip.some(([a, b]) => at >= a && at < b)) return null; // an example in a code block
+    const lines = text.split("\n");
     const header = tableAt(lines, editor.getCursor().line);
     return header < 0 ? null : { header, centered: alignLineOf(lines, header) >= 0 };
   }

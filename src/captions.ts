@@ -4,6 +4,7 @@
 //   [[#^fig-block|Figure 1.2]]  [[Note#^fig-block|Figure 1.2]]  [Figure 1.2](Note.md#^fig-block)
 import { type Heading, headingOnLine, scan } from "./headings";
 import { type Edit, applyEdits } from "./links";
+import { tableAt, tableTop } from "./tableAlign";
 
 /** A caption's number; "1.xx" is a placeholder, filled in like a missing number. */
 const NUMBER = "\\d+(?:\\.(?:\\d+|[xX]+))*";
@@ -165,6 +166,13 @@ function captionPlace(text: string, at: number): { pos: number; before: string; 
   });
   const cur = lines.reduce((n, l, i) => (l.from <= at ? i : n), 0);
   const blank = (i: number) => !lines[i] || (lines[i].block < 0 && !lines[i].line.trim());
+  // A table goes with the align and widths comments above it: the caption goes above them all.
+  if (lines[cur].block < 0) {
+    const all = lines.map((l) => l.line);
+    const header = tableAt(all, cur) >= 0 || !blank(cur) || cur + 1 >= all.length ? tableAt(all, cur) : tableAt(all, cur + 1);
+    const top = header < 0 ? -1 : tableTop(all, header);
+    if (top >= 0 && top <= cur) return { pos: lines[top].from, before: blank(top - 1) ? "" : "\n", after: "\n\n" };
+  }
   if (blank(cur)) return { pos: lines[cur].from, before: blank(cur - 1) ? "" : "\n", after: blank(cur + 1) ? "" : "\n" };
   // The block: a code (math, comment...) block, a heading, or a run of lines.
   const same = (i: number) =>

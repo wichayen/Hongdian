@@ -254,7 +254,7 @@ test("default labels: Figure, Table, 図 and 表, each counted on its own", () =
 });
 
 // ---- centered tables (<!-- table-align: center -->)
-import { alignLineOf, centerEdit, tableAt } from "../src/tableAlign";
+import { alignLineOf, centerEdit, hideAlignLines, tableAt } from "../src/tableAlign";
 
 test("tables: align line above widths, above the table, with or without blank lines", () => {
   const withWidths = ["<!-- table-align: center -->", "<!-- col-widths: 220 980 -->", "", "| a | b |", "|---|---|", "| 1 | 2 |"];
@@ -285,4 +285,24 @@ test("tables: center and back, with and without widths, as the editor writes it"
   const c2 = applyEdits(sized, [centerEdit(sized, 2, true)!]);
   assert.equal(c2, "<!-- table-align: center -->\n<!-- col-widths: 220 980 -->\n\n| a | b |\n|---|---|\n");
   assert.equal(applyEdits(c2, [centerEdit(c2, 3, false)!]), sized);
+});
+
+test("tables: a caption goes above the align and widths comments, wherever the cursor is", () => {
+  const top = "# A\n\n";
+  for (const comments of ["<!-- table-align: center -->\n\n", "<!-- table-align: center -->\n<!-- col-widths: 1 2 -->\n\n", "<!-- col-widths: 1 2 -->\n\n"]) {
+    const table = comments + "| a |\n|---|\n| 1 |\n";
+    for (const line of table.split("\n").slice(0, -1).keys()) {
+      const at = table.split("\n").slice(0, line).join("\n").length + (line ? 1 : 0);
+      assert.equal(add(top + table.slice(0, at) + "@" + table.slice(at), "Table"), `${top}Table 1.1: @ ^new\n\n${table}`, `line ${line} of ${table}`);
+    }
+  }
+});
+
+test("tables: the align line is hidden, but not in a code block or at the cursor", () => {
+  const line = "<!-- table-align: center -->";
+  const doc = `x\n\n${line}\n\n| a |\n|---|\n\n\`\`\`\n${line}\n\`\`\``;
+  const hide = hideAlignLines(() => true);
+  const hidden = (anchor: number) => EditorState.create({ doc, selection: { anchor }, extensions: [hide] }).field(hide).size;
+  assert.equal(hidden(0), 1);
+  assert.equal(hidden(doc.indexOf(line)), 0);
 });
