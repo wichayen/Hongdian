@@ -32,18 +32,19 @@ The headings and the links to them change in one edit: one Ctrl+Z undoes it all.
 
 ### Figure and table numbers
 
-**Number headings** also numbers captions: lines that start with `Figure` or `Table` and a
-colon. Type them without a number, and end a caption with a block id (`^name`) to link to it:
+**Number headings** also numbers captions: lines that start with `Figure`, `Table`, `図` or
+`表` and a colon (`:` or `：`). Type them without a number, and end a caption with a block id (`^name`) to link to it:
 
 ```markdown
 Figure: Block diagram ^fig-block        Figure 1.1: Block diagram ^fig-block
 See [[#^fig-block]].               →    See [[#^fig-block|Figure 1.1]].
 ```
 
-- Or right-click in the editor and choose **Add Figure caption** or **Add Table caption**: it goes
+- Or right-click in the editor and choose **Hongdian → Add Figure** or **Add Table**: the caption goes
   below the image, code block or paragraph there, or above the table, with its number and a block
   id, ready for its title. The captions after it are renumbered; headings are not touched.
-- **Add link to Figure…** and **Add link to Table…** in the same menu list the note's captions;
+- **Add link to Figure…** and **Add link to Table…** in the same menu list the note's captions
+  (greyed out when it has none);
   the one you choose is linked at the cursor (`[[#^fig-block|Figure 1.1]]`), or from the selected
   text. A caption without a block id gets one.
 - The first number is the top heading the caption is under; the second counts from 1 there, for
@@ -57,7 +58,8 @@ See [[#^fig-block]].               →    See [[#^fig-block|Figure 1.1]].
 - The block id must be on the caption's line. When two captions share an id, links to it are
   left alone.
 - **Remove heading numbers** takes caption numbers off too.
-- The settings turn this off, or change the labels (`図, 表`).
+- The settings turn this off, or change the labels. `図` and `表` are numbered without a
+  space (`図1.1`).
 
 ### Links follow their headings
 

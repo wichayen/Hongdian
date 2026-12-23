@@ -11,6 +11,9 @@ const BLOCK_ID = /(?:^|[ \t])\^([A-Za-z0-9-]+)[ \t]*$/;
 
 const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+/** The labels unless the setting says otherwise. */
+export const DEFAULT_LABELS = "Figure, Table, 図, 表";
+
 /** The labels in the setting's text: "Figure, Table". */
 export const parseLabels = (s: string): string[] => [
   ...new Set(
@@ -264,7 +267,7 @@ export function addCaptionLink(text: string, from: number, to: number, index: nu
 
 /** A block id that the note does not have yet: "fig-k3x9a2". */
 export function newCaptionId(text: string, label: string): string {
-  const prefix = /^fig/i.test(label) ? "fig" : /^tab/i.test(label) ? "tab" : "cap";
+  const prefix = /^(?:fig|図)/i.test(label) ? "fig" : /^(?:tab|表)/i.test(label) ? "tab" : "cap";
   for (;;) {
     const id = `${prefix}-${Math.random().toString(36).slice(2, 8)}`;
     if (!text.includes(`^${id}`)) return id;

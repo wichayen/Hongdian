@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { EditorState } from "@codemirror/state";
-import { addCaption, addCaptionLink, captionEdits, captionLinkEdits, newCaptionId, parseLabels } from "../src/captions";
+import { DEFAULT_LABELS, addCaption, addCaptionLink, captionEdits, captionLinkEdits, newCaptionId, parseLabels } from "../src/captions";
 import { scan } from "../src/headings";
 import { hiddenIds } from "../src/hideIds";
 import { applyEdits, headingLinks, linkKey, renameLinks, safeRenames } from "../src/links";
@@ -193,7 +193,7 @@ test("add caption: renumbers the captions and links around it, not the headings"
   );
   assert.match(newCaptionId("", "Figure"), /^fig-[a-z0-9]+$/);
   assert.match(newCaptionId("", "Table"), /^tab-[a-z0-9]+$/);
-  assert.match(newCaptionId("", "図"), /^cap-[a-z0-9]+$/);
+  assert.match(newCaptionId("", "図"), /^fig-[a-z0-9]+$/);
 });
 
 /** Links to caption `index`; "@" marks the cursor, or "@...@" the selection. */
@@ -241,4 +241,14 @@ test("hidden ids: only at the end of a numbered caption, and not on the cursor's
   };
   assert.deepEqual(hidden(0), [" ^fig-l1hxm7", " ^tab-1  "]);
   assert.deepEqual(hidden(doc.indexOf("Timing")), [" ^tab-1  "]);
+});
+
+test("default labels: Figure, Table, 図 and 表, each counted on its own", () => {
+  const labels = parseLabels(DEFAULT_LABELS);
+  assert.equal(
+    caption("# A\nFigure: a\n図: b ^b\n表：c\n図：d\nTable: e\n表を見る\n[[#^b]]", false, labels),
+    "# A\nFigure 1.1: a\n図1.1: b ^b\n表1.1：c\n図1.2：d\nTable 1.1: e\n表を見る\n[[#^b|図1.1]]",
+  );
+  assert.match(newCaptionId("", "表"), /^tab-/);
+  assert.match(newCaptionId("", "Listing"), /^cap-/);
 });

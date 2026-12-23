@@ -1,7 +1,7 @@
-import { type App, type Editor, FuzzySuggestModal, MarkdownRenderChild, MarkdownView, Notice, Plugin, PluginSettingTab, Setting, TFile, editorInfoField, editorLivePreviewField } from "obsidian";
+import { type App, type Editor, FuzzySuggestModal, MarkdownRenderChild, MarkdownView, type Menu, type MenuItem, Notice, Plugin, PluginSettingTab, Setting, TFile, editorInfoField, editorLivePreviewField } from "obsidian";
 import { EditorView } from "@codemirror/view";
 import type { EditorState } from "@codemirror/state";
-import { type Caption, addCaption, addCaptionLink, captionEdits, captionLinkEdits, newCaptionId, parseLabels } from "./captions";
+import { type Caption, DEFAULT_LABELS, addCaption, addCaptionLink, captionEdits, captionLinkEdits, newCaptionId, parseLabels } from "./captions";
 import { scan } from "./headings";
 import { type Edit, renameLinks, safeRenames } from "./links";
 import { hideCaptionIds } from "./hideIds";
@@ -23,7 +23,7 @@ interface Settings {
   hideIds: boolean;
 }
 
-const DEFAULTS: Settings = { updateLinks: true, otherNotes: true, captions: true, captionLabels: "Figure, Table", hideIds: true };
+const DEFAULTS: Settings = { updateLinks: true, otherNotes: true, captions: true, captionLabels: DEFAULT_LABELS, hideIds: true };
 
 /** How long typing must pause before links in other notes are updated. */
 const OTHER_NOTES_DELAY = 1500;
@@ -83,25 +83,19 @@ export default class HongdianPlugin extends Plugin {
     });
     this.registerEvent(
       this.app.workspace.on("editor-menu", (menu, editor, info) => {
-        const note = info.file?.path ?? null;
         const labels = this.labels();
-        for (const label of labels) {
-          menu.addItem((item) =>
-            item
-              .setTitle(`Add ${label} caption`)
-              .setIcon(/^tab|^表/i.test(label) ? "table" : "image")
-              .onClick(() => this.addCaption(editor, note, label)),
-          );
-        }
-        const captions = this.captionsOf(editor.getValue());
-        for (const label of labels.filter((l) => captions.some((c) => c.label === l))) {
-          menu.addItem((item) =>
-            item
-              .setTitle(`Add link to ${label}…`)
-              .setIcon("link")
-              .onClick(() => this.pickCaptionLink(editor, note, label)),
-          );
-        }
+        if (!labels.length) return;
+        const fill = (to: Menu, prefix: string) => this.fillCaptionMenu(to, prefix, editor, info.file?.path ?? null, labels);
+        menu.addItem((item: MenuItem & { setSubmenu?: () => Menu }) => {
+          // Submenus work in Obsidian but are not in its documented API: without them, the items
+          // go in the menu itself, with the plugin's name.
+          item.setTitle("Hongdian").setIcon("list-ordered");
+          if (item.setSubmenu) fill(item.setSubmenu(), "");
+          else {
+            item.setIsLabel(true);
+            fill(menu, "Hongdian: ");
+          }
+        });
       }),
     );
     // TinyCalc: ```tinycalc blocks show their results, in Reading view and Live Preview.
@@ -175,6 +169,29 @@ export default class HongdianPlugin extends Plugin {
     editor.setCursor(editor.offsetToPos(added.cursor));
     editor.focus();
     if (note && links) this.queue(note, new Map(), added.shown, labels);
+  }
+
+  /** The right-click items: add a caption, or a link to one, for each label. */
+  private fillCaptionMenu(menu: Menu, prefix: string, editor: Editor, note: string | null, labels: string[]) {
+    for (const label of labels) {
+      menu.addItem((item) =>
+        item
+          .setTitle(`${prefix}Add ${label}`)
+          .setIcon(/^tab|^表/i.test(label) ? "table" : "image")
+          .onClick(() => this.addCaption(editor, note, label)),
+      );
+    }
+    menu.addSeparator();
+    const captions = this.captionsOf(editor.getValue());
+    for (const label of labels) {
+      menu.addItem((item) =>
+        item
+          .setTitle(`${prefix}Add link to ${label}…`)
+          .setIcon("link")
+          .setDisabled(!captions.some((c) => c.label === label)) // nothing to link to yet
+          .onClick(() => this.pickCaptionLink(editor, note, label)),
+      );
+    }
   }
 
   private captionsOf(text: string): Caption[] {
