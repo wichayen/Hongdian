@@ -1,6 +1,6 @@
 # TinyGantt
 
-A `tinygantt` block is drawn as a timeline. Try **Day**, **Week** and **Month** above the chart,
+A `tinygantt` block is drawn as a timeline. Try **Day**, **Week**, **Month** and **Year** above the chart,
 hover a bar for its dates, and change a date below to see the chart follow.
 
 ```tinygantt
@@ -16,7 +16,7 @@ Add partner list,2027-02-26,2027-04-02,If replies are late
 - An end can be a length: `10d`, `2w`.
 - No end: a milestone (the diamond).
 - Each group has its own colour, named in the legend.
-- Optional lines before the rows: `title:`, `scale: week` (`day`, `week`, `month`), `today: 2027-01-10`.
+- Optional lines before the rows: `title:`, `scale: week` (`day`, `week`, `month`, `year`), `today: 2027-01-10`.
 
 Columns in another order, with a header row naming them, and a cell with a comma in quotes:
 

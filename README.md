@@ -194,7 +194,7 @@ Kick-off review,2027-01-25,,Milestones
 ```
 ````
 
-- Optional lines first: `title:`, `scale:` (`day`, `week` or `month`; otherwise chosen from the
+- Optional lines first: `title:`, `scale:` (`day`, `week`, `month` or `year`; otherwise chosen from the
   span) and `today:` (a date; otherwise the computer's date).
 - Then one CSV row per task: `task,start,end,group`. A first row naming the columns is
   optional, and may put them in any order. Quote a cell that has a comma in it.
@@ -202,7 +202,7 @@ Kick-off review,2027-01-25,,Milestones
   A row with no end is a milestone (a diamond).
 - Rows of one group share a colour, named in the legend. A dashed line marks today. Hover a bar
   for its dates.
-- **Day / Week / Month** above the chart change the scale while Obsidian is open.
+- **Day / Week / Month / Year** above the chart change the scale while Obsidian is open.
 - A line starting with `#` is a comment. A row that cannot be read is named under the chart.
 
 The same block is drawn by SimpleMarkdownEditor (in the HDLDiagram repository).

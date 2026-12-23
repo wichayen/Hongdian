@@ -1,4 +1,4 @@
-// Draws a tinygantt block as a timeline in place of its code, with Day / Week / Month buttons
+// Draws a tinygantt block as a timeline in place of its code, with Day / Week / Month / Year buttons
 // above it. The note's text is never changed: the scale chosen lasts while Obsidian is open.
 
 import { type Scale, SCALES, ganttSvg, localToday, parseGantt } from "./gantt";
