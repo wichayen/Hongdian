@@ -1,6 +1,6 @@
 {
   "name": "hongdian",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Number headings in Obsidian, keep the links to them up to date, and calculate in tinycalc code blocks",
   "main": "main.js",
   "private": true,
