@@ -1,7 +1,7 @@
 // Draws a tinygantt block as a timeline in place of its code, with Day / Week / Month / Year buttons
 // above it. The note's text is never changed: the scale chosen lasts while Obsidian is open.
 
-import { type Scale, SCALES, ganttSvg, localToday, parseGantt } from "./gantt";
+import { type Scale, SCALES, fixGanttLabels, ganttSvg, localToday, parseGantt } from "./gantt";
 
 /** The scale chosen with the buttons, by the block's source. */
 const chosen = new Map<string, Scale>();
@@ -27,7 +27,10 @@ export function renderGantt(source: string, el: HTMLElement) {
     }
     // The SVG is built as text (shared with SimpleMarkdownEditor); parsed, not set as HTML.
     const doc = new DOMParser().parseFromString(svg, "image/svg+xml");
-    box.createDiv({ cls: "tg-scroll" }).appendChild(document.importNode(doc.documentElement, true));
+    const scroll = box.createDiv({ cls: "tg-scroll" });
+    scroll.appendChild(document.importNode(doc.documentElement, true));
+    // Scrolling sideways keeps the task names in view.
+    scroll.addEventListener("scroll", () => fixGanttLabels(scroll));
   }
   for (const e of g.errors) box.createDiv({ cls: "tg-error", text: e });
 }
