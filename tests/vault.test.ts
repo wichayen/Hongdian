@@ -9,6 +9,7 @@ import { scan } from "../src/headings";
 import { applyEdits, linkKey } from "../src/links";
 import { FUNCTIONS } from "../src/tinycalc/functions";
 import { calcBlock, runBlock } from "../src/tinycalc/block";
+import { ganttSvg, parseGantt } from "../src/tinygantt/gantt";
 
 const DIR = "hong-vault/";
 const git = (...args: string[]) => execFileSync("git", args, { encoding: "utf8" });
@@ -67,4 +68,18 @@ test("vault: captions get their numbers, and links in the note show them", () =>
   assert.deepEqual(number("Captions").shown, { "fig-block": "Figure 1.1", "tab-regs": "Table 1.1", "fig-irq": "Figure 2.1" });
   assert.ok(number("Captions").out.includes("[[#^fig-irq|Figure 2.1]]"));
   assert.ok(number("Captions in Japanese").out.includes("[[#^fig-kousei|図1.1]]と[[#^tab-reg|表1.1]]"));
+});
+
+test("vault: every timeline is drawn whole, with errors only where the note shows them", () => {
+  for (const [name, text] of notes) {
+    for (const m of text.matchAll(/^(?:## ([^\n]*)\n(?:(?!```|## )[^\n]*\n)*)?```tinygantt\n([\s\S]*?)^```$/gm)) {
+      const g = parseGantt(m[2]);
+      const where = `${name}, ${m[1] ?? "first chart"}`;
+      assert.equal(g.errors.length, m[1] === "Rows with a mistake" ? 2 : 0, `${where}: ${g.errors.join("; ")}`);
+      assert.ok(g.rows.length > 1, where);
+      const { svg } = ganttSvg(g, null, g.today ?? 0);
+      assert.equal(svg.split('class="tg-bar"').length - 1, g.rows.length, where);
+      assert.equal(svg.includes("tg-today-label"), g.today !== null, `${where}: today is on the chart`);
+    }
+  }
 });
