@@ -1,7 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { EditorState } from "@codemirror/state";
+import { addCaption, addCaptionLink, captionEdits, captionLinkEdits, newCaptionId, parseLabels } from "../src/captions";
 import { scan } from "../src/headings";
+import { hiddenIds } from "../src/hideIds";
 import { applyEdits, headingLinks, linkKey, renameLinks, safeRenames } from "../src/links";
 import { numberEdits } from "../src/numbering";
 import { headingRenameFilter, headingsRenamed } from "../src/renameFilter";
@@ -103,4 +105,140 @@ test("other notes: renames are chained and written once", async () => {
   others.add("A.md", new Map([["introduction", "X"]]));
   others.add("A.md", new Map([["x", "Introduction"]]));
   assert.equal(others.waiting, false);
+});
+
+const LABELS = ["Figure", "Table"];
+/** Numbers a note's captions and the links to them in the same note. */
+const caption = (text: string, remove = false, labels = LABELS) => {
+  const { headings, skip } = scan(text);
+  const c = captionEdits(text, headings, skip, labels, remove);
+  return applyEdits(text, [...c.edits, ...captionLinkEdits(text, c.shown, labels, (p) => p === "", skip)]);
+};
+
+test("captions: numbered per top heading, each label on its own; again after inserting one", () => {
+  const text = "# A\nFigure: one\n## Sub\nTable: t\n**Figure 9.9:** two\n# B\n> Figure 1.xx : three\nTable 7： u";
+  const once = "# A\nFigure 1.1: one\n## Sub\nTable 1.1: t\n**Figure 1.2:** two\n# B\n> Figure 2.1 : three\nTable 2.1： u";
+  assert.equal(caption(text), once);
+  assert.equal(caption(once), once);
+  assert.equal(caption(once.replace("# A\n", "# A\nFigure: zero\n")), "# A\nFigure 1.1: zero\nFigure 1.2: one\n## Sub\nTable 1.1: t\n**Figure 1.3:** two\n# B\n> Figure 2.1 : three\nTable 2.1： u");
+  assert.equal(caption("Figure: a\nFigure: b"), "Figure 1: a\nFigure 2: b"); // no headings
+  assert.equal(caption("Figure: a\n# H\nFigure: b"), "Figure 0.1: a\n# H\nFigure 1.1: b"); // before the first
+});
+
+test("captions: sentences, code and other words are not captions; CRLF", () => {
+  const text = "# A\nFigure 1.2 shows it\nSee Figure: x\nFigures: x\n```\nFigure: x\n```\n## Table: x";
+  assert.equal(caption(text), text);
+  assert.equal(caption("# A\r\nFigure: a ^f\r\n[[#^f]]\r\n"), "# A\r\nFigure 1.1: a ^f\r\n[[#^f|Figure 1.1]]\r\n");
+});
+
+test("captions: links show the number, unless they have text of their own", () => {
+  const text = "# A\nFigure: new\nFigure 1.1: a ^Fig-a\n[[#^fig-a]] [[#^fig-a|Figure 1.1]] [[#^fig-a|see this]] ![[#^fig-a]] [Figure 1.1](#^fig-a) [this](#^fig-a) [[Other#^fig-a]] `[[#^fig-a]]` [[#^none]]\n| [[#^fig-a]] | [[#^fig-a\\|Figure 1.1]] |";
+  const want = "# A\nFigure 1.1: new\nFigure 1.2: a ^Fig-a\n[[#^fig-a|Figure 1.2]] [[#^fig-a|Figure 1.2]] [[#^fig-a|see this]] ![[#^fig-a]] [Figure 1.2](#^fig-a) [this](#^fig-a) [[Other#^fig-a]] `[[#^fig-a]]` [[#^none]]\n| [[#^fig-a\\|Figure 1.2]] | [[#^fig-a\\|Figure 1.2]] |";
+  assert.equal(caption(text), want);
+  // Removed and numbered again: the links follow both ways.
+  const bare = caption(want, true);
+  assert.ok(bare.includes("Figure: a ^Fig-a\n[[#^fig-a|Figure]]"));
+  assert.equal(caption(bare), want);
+  // Two captions with one id: links are left.
+  assert.equal(caption("Figure: a ^x\nFigure: b ^x\n[[#^x]]"), "Figure 1: a ^x\nFigure 2: b ^x\n[[#^x]]");
+});
+
+test("captions: labels from the setting", () => {
+  assert.deepEqual(parseLabels(" 図, 表、Figure,,図 "), ["図", "表", "Figure"]);
+  assert.equal(caption("# A\n図: a ^z\n表 1：b\n[[#^z]]", false, ["図", "表"]), "# A\n図1.1: a ^z\n表 1.1：b\n[[#^z|図1.1]]");
+  assert.equal(caption("Figure: a", false, []), "Figure: a");
+});
+
+test("captions: links in other notes", async () => {
+  const files = new Map([
+    ["B.md", "[[A#^f]] [[A#^f|Figure 1.1]] [[A#^f|mine]] [[C#^f]] [[A#Intro]]"],
+    ["D.md", "[[A]]"],
+  ]);
+  const others = new OtherNoteLinks({
+    linkingNotes: () => ["A.md", "B.md", "D.md"],
+    resolve: (lp) => `${lp}.md`,
+    process: async (p, fn) => void files.set(p, fn(files.get(p)!)),
+  });
+  others.add("A.md", new Map([["intro", "1 Intro"]]));
+  others.addCaptions("A.md", new Map([["f", "Figure 1.2"]]), LABELS);
+  assert.equal(await others.flush(), 1);
+  assert.equal(files.get("B.md"), "[[A#^f|Figure 1.2]] [[A#^f|Figure 1.2]] [[A#^f|mine]] [[C#^f]] [[A#1 Intro]]");
+  assert.equal(others.waiting, false);
+});
+
+/** Adds a caption at the "@" in the note; "@" in the result is where the cursor lands. */
+const add = (marked: string, label = "Figure") => {
+  const at = marked.indexOf("@");
+  const text = marked.replace("@", "");
+  const { edits, cursor } = addCaption(text, at, label, "new", LABELS, (p) => p === "");
+  const out = applyEdits(text, edits);
+  return out.slice(0, cursor) + "@" + out.slice(cursor);
+};
+
+test("add caption: below an image or a code block, above a table, on a blank line", () => {
+  assert.equal(add("# A\n\n![[a@.png]]\ntext"), "# A\n\n![[a.png]]\ntext\n\nFigure 1.1: @ ^new");
+  assert.equal(add("# A\n![[a@.png]]\n\ntext"), "# A\n![[a.png]]\n\nFigure 1.1: @ ^new\n\ntext");
+  assert.equal(add("# A\n```mermaid\na\n\nb@\n```\ntext"), "# A\n```mermaid\na\n\nb\n```\n\nFigure 1.1: @ ^new\n\ntext");
+  assert.equal(add("# A\ntext\n\n| a |\n|---|\n| 1@ |\n", "Table"), "# A\ntext\n\nTable 1.1: @ ^new\n\n| a |\n|---|\n| 1 |\n");
+  assert.equal(add("# A\n```tinycalc\n1@\n```", "Table"), "# A\n\nTable 1.1: @ ^new\n\n```tinycalc\n1\n```");
+  assert.equal(add("# A\ntext\n@\nmore"), "# A\ntext\n\nFigure 1.1: @ ^new\n\nmore");
+  assert.equal(add("# A@\ntext"), "# A\n\nFigure 1.1: @ ^new\n\ntext"); // under the heading, not above it
+  assert.equal(add("@"), "Figure 1: @ ^new");
+});
+
+test("add caption: renumbers the captions and links around it, not the headings", () => {
+  assert.equal(
+    add("# A\nSee [[#^b|Figure 1.1]].\n\n![[new.png]]@\n\nFigure 1.1: b ^b\n\n[[#^b]]"),
+    "# A\nSee [[#^b|Figure 1.2]].\n\n![[new.png]]\n\nFigure 1.1: @ ^new\n\nFigure 1.2: b ^b\n\n[[#^b|Figure 1.2]]",
+  );
+  assert.match(newCaptionId("", "Figure"), /^fig-[a-z0-9]+$/);
+  assert.match(newCaptionId("", "Table"), /^tab-[a-z0-9]+$/);
+  assert.match(newCaptionId("", "図"), /^cap-[a-z0-9]+$/);
+});
+
+/** Links to caption `index`; "@" marks the cursor, or "@...@" the selection. */
+const link = (marked: string, index: number) => {
+  const text = marked.replace(/@/g, "");
+  const from = marked.indexOf("@");
+  const to = Math.max(from, marked.lastIndexOf("@") - 1);
+  const { edits, cursor } = addCaptionLink(text, from, to, index, "new", LABELS, (p) => p === "");
+  const out = applyEdits(text, edits);
+  return out.slice(0, cursor) + "@" + out.slice(cursor);
+};
+
+test("caption list: number, title and id", () => {
+  const text = "# A\n**Figure 9:** Block *x* ^Fig-a\nTable : Map";
+  const { headings, skip } = scan(text);
+  assert.deepEqual(
+    captionEdits(text, headings, skip, LABELS).captions.map((c) => [c.shown, c.title, c.id]),
+    [
+      ["Figure 1.1", "Block *x*", "Fig-a"],
+      ["Table 1.1", "Map", null],
+    ],
+  );
+});
+
+test("add link: to a caption with an id, or one that gets an id; selected text is kept", () => {
+  assert.equal(link("See @.\n\nFigure 1: a ^fa", 0), "See [[#^fa|Figure 1]]@.\n\nFigure 1: a ^fa");
+  assert.equal(link("See @.\n\nFigure: a\nFigure: b  ", 1), "See [[#^new|Figure 2]]@.\n\nFigure 1: a\nFigure 2: b ^new  ");
+  assert.equal(link("Figure: a\n\nSee @this one@.", 0), "Figure 1: a ^new\n\nSee [[#^new|this one]]@.");
+  assert.equal(link("Figure 1: a ^fa\n\n| x@ |", 0), "Figure 1: a ^fa\n\n| x[[#^fa\\|Figure 1]]@ |");
+});
+
+test("add link: never breaks a block id or a number", () => {
+  assert.equal(link("Figure 1: a ^fa\nFigure 2: b ^fb@", 0), "Figure 1: a ^fa\nFigure 2: b[[#^fa|Figure 1]]@ ^fb");
+  assert.equal(link("Figure 1: a@", 0), "Figure 1: a[[#^new|Figure 1]]@ ^new");
+  assert.equal(link("Figure 1: a ^fa\nFigure 9@9: b", 0), "Figure 1: a ^fa\nFigure 2[[#^fa|Figure 1]]@: b");
+  assert.equal(link("Figure 1: a ^fa\nFigure@: b", 0), "Figure 1: a ^fa\nFigure 2[[#^fa|Figure 1]]@: b");
+  assert.equal(link("@Figure 7: a@\n\nx", 0), "Figure 1: a[[#^new|Figure 1]]@ ^new\n\nx");
+});
+
+test("hidden ids: only at the end of a numbered caption, and not on the cursor's line", () => {
+  const doc = ["cursor", "Figure 2.3: Timing ^fig-l1hxm7", "size is 2^16", "some text ^note1", "Figure 2.3: plot of x^2", "Figure 2.4 shows ^a", "```", "Figure 1.1: code ^b", "```", "> **Table 1.1:**  ^tab-1  "].join("\n");
+  const hidden = (anchor: number) => {
+    const state = EditorState.create({ doc, selection: { anchor } });
+    return hiddenIds(state, 0, doc.length, LABELS).map(([a, b]) => doc.slice(a, b));
+  };
+  assert.deepEqual(hidden(0), [" ^fig-l1hxm7", " ^tab-1  "]);
+  assert.deepEqual(hidden(doc.indexOf("Timing")), [" ^tab-1  "]);
 });

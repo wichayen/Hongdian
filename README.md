@@ -1,7 +1,7 @@
 # Hongdian
 
-An Obsidian plugin that numbers headings and keeps the links to them working, and calculates
-in `tinycalc` code blocks.
+An Obsidian plugin that numbers headings, figures and tables and keeps the links to them
+working, and calculates in `tinycalc` code blocks.
 
 Obsidian updates links when a **file** is renamed, but not when a **heading** changes: edit a
 heading's text, or renumber it, and every `[[Note#Heading]]` to it breaks. Hongdian rewrites
@@ -29,6 +29,35 @@ note's headings:
   number is replaced.
 
 The headings and the links to them change in one edit: one Ctrl+Z undoes it all.
+
+### Figure and table numbers
+
+**Number headings** also numbers captions: lines that start with `Figure` or `Table` and a
+colon. Type them without a number, and end a caption with a block id (`^name`) to link to it:
+
+```markdown
+Figure: Block diagram ^fig-block        Figure 1.1: Block diagram ^fig-block
+See [[#^fig-block]].               →    See [[#^fig-block|Figure 1.1]].
+```
+
+- Or right-click in the editor and choose **Add Figure caption** or **Add Table caption**: it goes
+  below the image, code block or paragraph there, or above the table, with its number and a block
+  id, ready for its title. The captions after it are renumbered; headings are not touched.
+- **Add link to Figure…** and **Add link to Table…** in the same menu list the note's captions;
+  the one you choose is linked at the cursor (`[[#^fig-block|Figure 1.1]]`), or from the selected
+  text. A caption without a block id gets one.
+- The first number is the top heading the caption is under; the second counts from 1 there, for
+  each label on its own. A note without headings gets `Figure 1`, `Figure 2`.
+- Run it again after adding or moving a caption: the numbers and the links to them follow, also
+  in other notes (`[[Note#^fig-block|Figure 1.1]]`, `[Figure 1.1](Note.md#^fig-block)`).
+- A link with text of its own (`[[#^fig-block|this diagram]]`) keeps it. `Figure 1.1` typed as
+  plain text is not a link, so it is not updated.
+- Live Preview hides the block id of a numbered caption until the cursor is on its line, as
+  Reading view does; source mode shows it. Any other `^` in a note is left as it is.
+- The block id must be on the caption's line. When two captions share an id, links to it are
+  left alone.
+- **Remove heading numbers** takes caption numbers off too.
+- The settings turn this off, or change the labels (`図, 表`).
 
 ### Links follow their headings
 
@@ -146,7 +175,8 @@ npm run build         # main.js
 npm run install-demo  # build, then install into hong-vault (open it in Obsidian to try)
 ```
 
-`hong-vault` has two notes that link to each other's headings, and a `TinyCalc` note.
+`hong-vault` has two notes that link to each other's headings, and `TinyCalc` and
+`Captions` notes (`Captions links` links to the captions from another note).
 
 Source:
 
@@ -155,6 +185,8 @@ Source:
 | `src/headings.ts` | reads a note's headings; finds code, math and comment blocks |
 | `src/links.ts` | finds heading links; rewrites them for renamed headings |
 | `src/numbering.ts` | heading numbers |
+| `src/captions.ts` | figure and table numbers, and the links to them |
+| `src/hideIds.ts` | hides captions' block ids in Live Preview |
 | `src/renameFilter.ts` | CodeMirror filter: links follow a heading as you type |
 | `src/otherNotes.ts` | updates links in other notes |
 | `src/tinycalc/values.ts` | TinyCalc values, number literals, errors, display |

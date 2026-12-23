@@ -12,7 +12,8 @@ function cells(line: string): string[] {
   let s = line.trim();
   if (s.startsWith("|")) s = s.slice(1);
   if (s.endsWith("|") && !s.endsWith("\\|")) s = s.slice(0, -1);
-  return s.split(/(?<!\\)\|/).map((c) => c.trim());
+  // (No regex lookbehind: iOS before 16.4 cannot load it.)
+  return s.replace(/\\\|/g, "\0").split("|").map((c) => c.replace(/\0/g, "\\|").trim());
 }
 
 /** A cell's text without Markdown emphasis or code marks: "**31**" reads as "31". */
