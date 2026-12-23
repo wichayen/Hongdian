@@ -1,7 +1,7 @@
 {
   "id": "hongdian",
   "name": "Hongdian",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "minAppVersion": "1.4.0",
   "description": "Number headings and keep the links to them up to date when a heading's text or number changes. Calculate in tinycalc code blocks.",
   "author": "wichayen",
