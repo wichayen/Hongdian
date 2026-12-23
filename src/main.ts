@@ -86,8 +86,8 @@ export default class HongdianPlugin extends Plugin {
       editorCheckCallback: (checking, editor) => this.alignTable(editor, true, checking),
     });
     this.addCommand({
-      id: "align-table-left",
-      name: "Align table left",
+      id: "align-table-left", // its name in 0.4.0: hotkeys are kept by id
+      name: "Reset table align",
       editorCheckCallback: (checking, editor) => this.alignTable(editor, false, checking),
     });
     this.addRibbonIcon("list-ordered", "Number headings", () => {
@@ -96,7 +96,10 @@ export default class HongdianPlugin extends Plugin {
       else new Notice("Open a note to number its headings.");
     });
     this.registerEvent(
-      this.app.workspace.on("editor-menu", (menu, editor, info) => {
+      this.app.workspace.on("editor-menu", (menu, clicked, info) => {
+        // In a table cell in Live Preview, `clicked` holds only that cell's text. The note's own
+        // editor has it all, with its cursor in the same cell.
+        const editor = info.editor ?? clicked;
         const labels = this.labels();
         const table = this.tableAtCursor(editor);
         if (!labels.length && !table) return;
@@ -104,9 +107,17 @@ export default class HongdianPlugin extends Plugin {
           if (table) {
             to.addItem((item) =>
               item
-                .setTitle(`${prefix}${table.centered ? "Align table left" : "Align table center"}`)
-                .setIcon(table.centered ? "align-left" : "align-center")
-                .onClick(() => this.alignTable(editor, !table.centered, false)),
+                .setTitle(`${prefix}Align table center`)
+                .setIcon("align-center")
+                .setDisabled(table.centered)
+                .onClick(() => this.alignTable(editor, true, false)),
+            );
+            to.addItem((item) =>
+              item
+                .setTitle(`${prefix}Reset table align`)
+                .setIcon("rotate-ccw")
+                .setDisabled(!table.centered)
+                .onClick(() => this.alignTable(editor, false, false)),
             );
             if (labels.length) to.addSeparator();
           }
@@ -300,9 +311,13 @@ export default class HongdianPlugin extends Plugin {
 /** Makes the edits as one change: one Ctrl+Z undoes them. */
 function applyTo(editor: Editor, edits: Edit[]) {
   edits.sort((a, b) => a.from - b.from);
-  editor.transaction({
-    changes: edits.map((e) => ({ from: editor.offsetToPos(e.from), to: editor.offsetToPos(e.to), text: e.insert })),
-  });
+  // "set": with the cursor in a table cell in Live Preview, Obsidian holds back an edit inside that
+  // cell and hands it to the cell's own editor later, where it could be lost. A "set" edit closes
+  // the cell and goes straight into the note. Not plain "set": that one would not be saved.
+  editor.transaction(
+    { changes: edits.map((e) => ({ from: editor.offsetToPos(e.from), to: editor.offsetToPos(e.to), text: e.insert })) },
+    "set.hongdian",
+  );
 }
 
 /** The path of the note an editor state belongs to. */

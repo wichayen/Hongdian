@@ -58,7 +58,7 @@
 
 /* Centered tables (<!-- table-align: center --> above the table): Reading view and Live Preview. */
 .markdown-rendered table.hongdian-table-center,
-.cm-table-widget.hongdian-table-center table {
+.cm-table-widget.hongdian-table-center .table-wrapper {
   margin-left: auto;
   margin-right: auto;
 }

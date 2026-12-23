@@ -2,13 +2,13 @@
 
 ## Try it
 
-Right-click in this table and choose **Hongdian → Align table center**. **Align table left**
+Right-click in this table and choose **Hongdian → Align table center**. **Reset table align**
 puts it back.
 
 | Signal | Width |
-|---|---|
-| clk | 1 |
-| data | 32 |
+| ------ | ----- |
+| clk    | 1     |
+| data   | 32    |
 
 ## A centered table
 
@@ -18,9 +18,9 @@ mode, to see it.
 <!-- table-align: center -->
 
 | Register | Offset |
-|---|---|
-| CTRL | 0x00 |
-| STATUS | 0x04 |
+| -------- | ------ |
+| CTRL     | 0x00   |
+| STATUS   | 0x04   |
 
 ## What is written in the note
 

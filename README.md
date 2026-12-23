@@ -97,7 +97,7 @@ Put the cursor in a table, right-click, **Hongdian → Align table center** (or 
 ```
 
 Reading view and Live Preview center the table; Live Preview hides the line unless the cursor
-is on it. **Align table left** takes the line away. A table with column widths from the
+is on it. **Reset table align** takes the line away. A table with column widths from the
 [Cult Wide Tables](https://github.com/Saneety/cult-wide-tables) plugin keeps them: the line goes
 above its `col-widths` comment, which takes only numbers. SimpleMarkdownEditor writes and reads
 the same line.
